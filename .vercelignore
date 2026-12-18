@@ -1,0 +1,7 @@
+private
+WhatsApp*
+.env*
+*.log
+node_modules
+dist
+entrega

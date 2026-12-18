@@ -1,0 +1,10 @@
+node_modules/
+dist/
+entrega/
+.vercel/
+private/
+WhatsApp*/
+.env*
+*.log
+.DS_Store
+Thumbs.db
