@@ -12,8 +12,11 @@
   grid-template-rows: auto 1fr auto;
   animation: appear .6s ease;
 }
-.ambience, .ambience::before, .ambience::after, .ambience img, .slide, .slide img, .picture::after {
+/* WebKit reemplaza las fotos si el contenido vacío se aplica también a los elementos img. */
+.ambience::before, .ambience::after, .picture::after {
   content: '';
+}
+.ambience, .ambience::before, .ambience::after, .ambience img, .slide, .slide img, .picture::after {
   position: absolute;
   inset: 0;
   width: 100%;
