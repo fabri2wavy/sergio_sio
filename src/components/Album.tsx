@@ -3,6 +3,8 @@ import { ArrowLeft, ArrowUp, ChevronDown } from 'lucide-react';
 import type { Capsule } from '../data/openCapsule';
 import { Divider, HeartOrbit } from './Ornaments';
 import { PolaroidGallery } from './PolaroidGallery';
+import { MemoryChest } from './MemoryChest';
+import { photos } from '../data/photos';
 
 interface AlbumProps {
   music: ReactNode;
@@ -12,7 +14,13 @@ interface AlbumProps {
 
 export function Album({ music, content: { carta, notas }, onExit }: AlbumProps) {
   const title = useRef<HTMLHeadingElement>(null);
-  useLayoutEffect(() => title.current?.focus({ preventScroll: true }), []);
+  useLayoutEffect(() => {
+    if (location.hash === '#cofre') {
+      document.getElementById('cofre')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    } else {
+      title.current?.focus({ preventScroll: true });
+    }
+  }, []);
 
   return (
     <main className="album">
@@ -39,6 +47,7 @@ export function Album({ music, content: { carta, notas }, onExit }: AlbumProps) 
         </article>
       </section>
       <PolaroidGallery notes={notas} />
+      <MemoryChest pictures={photos} music={music} />
       <button className="return" onClick={() => document.getElementById('carta')?.scrollIntoView()}>
         <ArrowUp /> Volver a la carta
       </button>
