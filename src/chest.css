@@ -2,19 +2,8 @@
   padding: 35px 20px 15px;
   text-align: center;
 }
-.keepsake .divider { margin-bottom: 50px; }
+.keepsake .divider { margin-bottom: 18px; }
 .album > .return { display: flex; }
-.keepsake h2 {
-  font: italic 570 clamp(40px, 5vw, 56px)/1.05 var(--serif);
-  letter-spacing: -.025em;
-  text-wrap: balance;
-}
-.keepsake > p {
-  margin: 15px auto 8px;
-  font: 520 clamp(19px, 2vw, 23px)/1.3 var(--serif);
-  color: var(--soft);
-  text-wrap: balance;
-}
 .open-chest {
   display: inline-flex;
   flex-direction: column;

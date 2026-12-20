@@ -8,6 +8,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "sellar": "node scripts/sellar.mjs",
+    "cofre": "node scripts/cofre.mjs",
     "portable": "tsc && vite build --mode portable"
   },
   "dependencies": {

@@ -4,7 +4,6 @@ import type { Capsule } from '../data/openCapsule';
 import { Divider, HeartOrbit } from './Ornaments';
 import { PolaroidGallery } from './PolaroidGallery';
 import { MemoryChest } from './MemoryChest';
-import { photos } from '../data/photos';
 
 interface AlbumProps {
   music: ReactNode;
@@ -12,7 +11,7 @@ interface AlbumProps {
   onExit: () => void;
 }
 
-export function Album({ music, content: { carta, notas }, onExit }: AlbumProps) {
+export function Album({ music, content: { carta, notas, loadPicture }, onExit }: AlbumProps) {
   const title = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
     if (location.hash === '#cofre') {
@@ -47,7 +46,7 @@ export function Album({ music, content: { carta, notas }, onExit }: AlbumProps) 
         </article>
       </section>
       <PolaroidGallery notes={notas} />
-      <MemoryChest pictures={photos} music={music} />
+      <MemoryChest loadPicture={loadPicture} music={music} />
       <button className="return" onClick={() => document.getElementById('carta')?.scrollIntoView()}>
         <ArrowUp /> Volver a la carta
       </button>

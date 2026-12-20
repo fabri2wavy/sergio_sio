@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, KeyRound, MoveHorizontal, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, KeyRound, LoaderCircle, MoveHorizontal, X } from 'lucide-react';
+import { pictureCount, type Capsule } from '../data/openCapsule';
 import { numberOf } from '../data/photos';
 import { Divider, HeartOrbit, Star } from './Ornaments';
+import { useChestPictures } from './useChestPictures';
 import '../chest.css';
 
-type Picture = { src: string; alt: string };
 interface ChestProps {
-  pictures: readonly Picture[];
+  loadPicture: Capsule['loadPicture'];
   music: ReactNode;
 }
 
@@ -71,13 +72,14 @@ function ChestAnimation({ origin, closing, done }: { origin: DOMRect; closing: b
   );
 }
 
-function ChestGallery({ origin, pictures, music, close }: ChestProps & { origin: DOMRect; close: () => void }) {
+function ChestGallery({ origin, loadPicture, music, close }: ChestProps & { origin: DOMRect; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [phase, setPhase] = useState<'opening' | 'revealed' | 'closing'>('opening');
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const reduced = useReducedMotion();
-  const last = pictures.length - 1;
+  const { pictures, retry } = useChestPictures(index, loadPicture);
+  const last = pictureCount - 1;
   const current = pictures[index];
   const finish = useCallback(() => setPhase('revealed'), []);
   const ready = phase === 'revealed';
@@ -88,13 +90,6 @@ function ChestGallery({ origin, pictures, music, close }: ChestProps & { origin:
     el.focus({ preventScroll: true });
     return () => el.close();
   }, []);
-
-  useEffect(() => {
-    // Solo anticipamos las imágenes vecinas. La galería nunca avanza por tiempo.
-    for (const next of [index + 1, index - 1]) {
-      if (pictures[next]) new Image().src = pictures[next].src;
-    }
-  }, [index, pictures]);
 
   function move(step: number) {
     if (!ready || index + step < 0 || index + step > last) return;
@@ -109,7 +104,7 @@ function ChestGallery({ origin, pictures, music, close }: ChestProps & { origin:
         if (e.key === 'ArrowRight') move(1);
       }}>
       <div className="treasure-haze" aria-hidden="true">
-        <img key={index} src={current.src} alt="" />
+        {current && <img key={index} src={current} alt="" />}
       </div>
       <header className="treasure-bar">
         <span><HeartOrbit /> Nuestro cofre</span>
@@ -121,18 +116,22 @@ function ChestGallery({ origin, pictures, music, close }: ChestProps & { origin:
       {!ready && <ChestAnimation origin={origin} closing={phase === 'closing'} done={phase === 'closing' ? close : finish} />}
       <div className="treasure-deck" aria-hidden={!ready}>
         <div className="photo-reveal">
-          {phase === 'opening' && pictures.slice(1, 3).map((picture, i) => (
-            <span key={picture.src} className={`fan-card ${i === 0 ? 'fan-left' : 'fan-right'}`} aria-hidden="true">
-              <img src={picture.src} alt="" />
+          {phase === 'opening' && [pictures[1], pictures[2]].map((src, i) => src && (
+            <span key={src} className={`fan-card ${i === 0 ? 'fan-left' : 'fan-right'}`} aria-hidden="true">
+              <img src={src} alt="" />
             </span>
           ))}
+          {ready && current === undefined && <LoaderCircle className="spin" role="status" aria-label="Cargando foto" />}
+          {ready && current === null && (
+            <button type="button" className="solid" onClick={retry}>Volver a cargar la foto</button>
+          )}
           <AnimatePresence initial={false} custom={direction}>
-            <motion.figure key={index} className="treasure-card" custom={direction}
+            {current && <motion.figure key={index} className="treasure-card" custom={direction}
               variants={{
                 arrive: (d: number) => ({ x: reduced ? 0 : d * 60, rotate: reduced ? 0 : d * 4, opacity: 0 }),
                 leave: (d: number) => ({ x: reduced ? 0 : d * -320, rotate: reduced ? 0 : d * -13, opacity: 0 }),
               }}
-              initial="arrive" animate={{ x: 0, rotate: 0, opacity: 1 }} exit="leave"
+              initial={ready ? 'arrive' : false} animate={{ x: 0, rotate: 0, opacity: 1 }} exit="leave"
               transition={{ duration: reduced ? .12 : .32, ease: 'easeOut' }}
               drag={ready ? 'x' : false} dragConstraints={{ left: 0, right: 0 }}
               dragElastic={{ left: index < last ? .8 : .14, right: index > 0 ? .8 : .14 }}
@@ -141,8 +140,8 @@ function ChestGallery({ origin, pictures, music, close }: ChestProps & { origin:
                   move(offset.x < 0 ? 1 : -1);
                 }
               }}>
-              <img src={current.src} alt={current.alt} draggable={false} />
-            </motion.figure>
+              <img src={current} alt={`Foto ${index + 1} del cofre`} draggable={false} />
+            </motion.figure>}
           </AnimatePresence>
         </div>
       </div>
@@ -152,7 +151,7 @@ function ChestGallery({ origin, pictures, music, close }: ChestProps & { origin:
             onClick={() => move(-1)}><ChevronLeft /></button>
           <div aria-live="polite" aria-atomic="true">
             <span>{numberOf(index)} <i>/</i> {numberOf(last)}</span>
-            <div className="treasure-progress"><span style={{ width: (index + 1) / pictures.length * 100 + '%' }} /></div>
+            <div className="treasure-progress"><span style={{ width: (index + 1) / pictureCount * 100 + '%' }} /></div>
           </div>
           <button className="round" aria-label="Foto siguiente" disabled={!ready || index === last}
             onClick={() => move(1)}><ChevronRight /></button>
@@ -167,15 +166,13 @@ function ChestGallery({ origin, pictures, music, close }: ChestProps & { origin:
   );
 }
 
-export function MemoryChest({ pictures, music }: ChestProps) {
+export function MemoryChest({ loadPicture, music }: ChestProps) {
   const [origin, setOrigin] = useState<DOMRect | null>(null);
   const chest = useRef<HTMLSpanElement>(null);
-  if (!pictures.length) return null;
+  if (!pictureCount) return null;
   return (
-    <section id="cofre" className="keepsake" aria-labelledby="chest-title">
+    <section id="cofre" className="keepsake" aria-label="Cofre de recuerdos">
       <Divider />
-      <h2 id="chest-title">¿Te acuerdas de este cofre?</h2>
-      <p>Esta vez guardé aquí un poquito de nosotros.</p>
       <button type="button" className="open-chest" aria-haspopup="dialog"
         onClick={() => setOrigin(chest.current!.getBoundingClientRect())}>
         <span className="chest-display" aria-hidden="true">
@@ -184,7 +181,7 @@ export function MemoryChest({ pictures, music }: ChestProps) {
         </span>
         <span className="solid"><KeyRound /> Abrir el cofre</span>
       </button>
-      {origin && <ChestGallery pictures={pictures} music={music} origin={origin} close={() => setOrigin(null)} />}
+      {origin && <ChestGallery loadPicture={loadPicture} music={music} origin={origin} close={() => setOrigin(null)} />}
     </section>
   );
 }
